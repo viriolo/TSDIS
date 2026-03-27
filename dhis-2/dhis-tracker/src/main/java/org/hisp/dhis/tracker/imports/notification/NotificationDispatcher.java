@@ -36,19 +36,23 @@ import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Dispatches all notifications for tracker import side effects. Submits one {@link
- * NotificationTask} per entity to the async task executor.
+ * Dispatches all notifications for tracker import side effects. Builds the {@link
+ * NotificationContext} synchronously (batch SQL queries), then submits one {@link NotificationTask}
+ * per entity to the async task executor.
  */
 @Component
 @RequiredArgsConstructor
 public class NotificationDispatcher {
   private final ObjectFactory<NotificationTask> taskFactory;
   private final AsyncTaskExecutor taskExecutor;
+  private final NotificationContextFactory contextFactory;
 
   public void sendNotifications(List<EntityNotifications> notifications) {
+    NotificationContext context = contextFactory.create(notifications);
     for (EntityNotifications entityNotifications : notifications) {
       NotificationTask task = taskFactory.getObject();
       task.setEntityNotifications(entityNotifications);
+      task.setContext(context);
       taskExecutor.executeTask(task);
     }
   }

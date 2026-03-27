@@ -8,7 +8,7 @@
             docker compose logs -t -f web
     -->
     <Properties>
-        <Property name="layout">%-5level %c [%t] %msg%n</Property>
+        <Property name="layout">%-5level %c [%t] [requestId=%X{requestId}] %msg%n</Property>
     </Properties>
 
     <Appenders>
@@ -38,6 +38,9 @@
         <!-- Silence audit logging (noisy during performance tests)
              Alternative: disable in dhis.conf with audit.logger=off -->
         <Logger name="org.hisp.dhis.audit.AbstractAuditConsumer" level="WARN" additivity="false">
+            <AppenderRef ref="console"/>
+        </Logger>
+        <Logger name="org.hisp.dhis.tracker.imports.notification" level="DEBUG" additivity="false">
             <AppenderRef ref="console"/>
         </Logger>
         <Logger name="org.hisp.dhis" level="INFO" additivity="true"/>

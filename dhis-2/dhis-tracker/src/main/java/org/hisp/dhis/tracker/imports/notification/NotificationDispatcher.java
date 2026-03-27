@@ -30,9 +30,11 @@
 package org.hisp.dhis.tracker.imports.notification;
 
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.hisp.dhis.common.AsyncTaskExecutor;
 import org.hisp.dhis.security.SecurityContextRunnable;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.stereotype.Component;
 
@@ -49,6 +51,7 @@ public class NotificationDispatcher {
   private final NotificationContextFactory contextFactory;
 
   public void sendNotifications(List<EntityNotifications> notifications) {
+    Map<String, String> mdc = MDC.getCopyOfContextMap();
     taskExecutor.executeTask(
         new SecurityContextRunnable() {
           @Override
@@ -58,6 +61,7 @@ public class NotificationDispatcher {
               NotificationTask task = taskFactory.getObject();
               task.setEntityNotifications(entityNotifications);
               task.setContext(context);
+              task.setMdc(mdc);
               taskExecutor.executeTask(task);
             }
           }

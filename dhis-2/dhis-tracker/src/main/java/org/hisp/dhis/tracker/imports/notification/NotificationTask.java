@@ -29,14 +29,17 @@
  */
 package org.hisp.dhis.tracker.imports.notification;
 
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 import org.hisp.dhis.common.IdentifiableObject;
 import org.hisp.dhis.security.SecurityContextRunnable;
 import org.hisp.dhis.tracker.imports.programrule.engine.Notification;
 import org.hisp.dhis.tracker.model.Enrollment;
 import org.hisp.dhis.tracker.model.SingleEvent;
 import org.hisp.dhis.tracker.model.TrackerEvent;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -45,6 +48,7 @@ import org.springframework.stereotype.Component;
  * Async task that sends all notifications (lifecycle and rule engine) for a single tracker entity.
  * Iterates the deduplicated notification list and delegates to {@link NotificationSender}.
  */
+@Slf4j
 @Component
 @Scope(BeanDefinition.SCOPE_PROTOTYPE)
 @RequiredArgsConstructor
@@ -53,16 +57,37 @@ public class NotificationTask extends SecurityContextRunnable {
 
   @Setter private EntityNotifications entityNotifications;
   @Setter private NotificationContext context;
+  @Setter private Map<String, String> mdc;
+
+  @Override
+  public void before() {
+    if (mdc != null) {
+      MDC.setContextMap(mdc);
+    }
+  }
+
+  @Override
+  public void after() {
+    MDC.clear();
+  }
 
   @Override
   public void call() {
     IdentifiableObject entity = entityNotifications.entity();
     for (Notification notification : entityNotifications.notifications()) {
+      String templateUid = notification.template().getValue();
       if (entity instanceof Enrollment enrollment) {
+        log.debug("notification template={} enrollment={}", templateUid, enrollment.getUid());
         notificationSender.send(notification, enrollment, context);
       } else if (entity instanceof TrackerEvent event) {
+        log.debug(
+            "notification template={} event={} enrollment={}",
+            templateUid,
+            event.getUid(),
+            event.getEnrollment().getUid());
         notificationSender.send(notification, event, context);
       } else if (entity instanceof SingleEvent singleEvent) {
+        log.debug("notification template={} singleEvent={}", templateUid, singleEvent.getUid());
         notificationSender.send(notification, singleEvent, context);
       }
     }
